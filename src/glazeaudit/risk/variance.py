@@ -3,14 +3,33 @@ from fractions import Fraction
 from ..specimens import rational
 
 
-def evaluate(tray, table):
-    """Original estimate from single-panel frequencies."""
+def design_outcomes(tray, table):
+    """Exact Horvitz-Thompson total for every paired path with its ticket mass.
+
+    A legal draw selects both panels of one paired path, so the joint inclusion
+    structure matters: marginal frequencies alone cannot describe the design.
+    Each outcome keeps the anchor at its original value and re-weights every
+    observed tail panel by the inverse of its actual inclusion probability.
+    """
     inclusion = table.masses()
     losses = tray.references
-    expected = sum(losses.values())
-    variance = sum((1 - chance) * losses[panel] ** 2 / chance for panel, chance in inclusion.items())
+    anchor_term = losses[tray.anchor]
+    outcomes = []
+    for pair, weight in table.rows:
+        total = anchor_term + sum(losses[panel] / inclusion[panel] for panel in pair)
+        outcomes.append(dict(pair=list(pair), weight=weight, total=Fraction(total)))
+    return outcomes
+
+
+def evaluate(tray, table):
+    """Reference design mean and variance over the finite lottery table."""
+    inclusion = table.masses()
+    outcomes = design_outcomes(tray, table)
+    total_mass = sum(item['weight'] for item in outcomes)
+    mean = sum(item['total'] * item['weight'] for item in outcomes) / total_mass
+    variance = sum((item['total'] - mean) ** 2 * item['weight'] for item in outcomes) / total_mass
     return dict(marginals={tray.anchor: '1', **{panel: rational(chance) for panel, chance in inclusion.items()}},
-                mean=rational(expected), variance=rational(variance), qualified=variance <= tray.limit,
+                mean=rational(mean), variance=rational(variance), qualified=variance <= tray.limit,
                 table=table.name)
 
 

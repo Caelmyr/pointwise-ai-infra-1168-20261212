@@ -26,13 +26,19 @@ def handoff(tray, run, kind, table, risk):
     if not risk['qualified']:
         raise ValueError('estimated reference risk exceeds tray limit')
     return materialize(run, kind, dict(receipt, anchor=losses[tray.anchor],
-                                       estimate=estimate(tray, table, losses), variance=risk['variance']))
+                                       estimate=estimate(tray, table, losses),
+                                       variance=risk['variance'], limit=tray.limit,
+                                       qualified=risk['qualified']))
 
 
-def available_witnesses(tray, run, risk):
+def available_witnesses(tray, run, risk, same_bench=None):
     anchor = tray.anchor in run['losses']
     drawn = (run['marked'] or {}).get('panels', [])
     complete = anchor and len(drawn) == 2 and all(item in run['losses'] for item in drawn)
     same = len({tray.benches[name] for name in drawn}) == 1
     eligibility = dict(anchor=anchor, tail=complete, crate=complete and risk['qualified'], bench_pair=complete and same)
-    return dict(issued=sorted(run['products']), eligible=eligibility, risk_table=risk['table'])
+    report = dict(issued=sorted(run['products']), eligible=eligibility, risk_table=risk['table'],
+                  variance=risk['variance'], limit=tray.limit, qualified=risk['qualified'])
+    if same_bench is not None:
+        report['same_bench_fraction'] = same_bench
+    return report

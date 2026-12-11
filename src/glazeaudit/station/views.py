@@ -16,10 +16,10 @@ from ..release import (
 )
 from ..risk import (
     absolute_error_profile, admissible_anchor, audit_reference_replay, compare_risk,
-    contribution_reconciliation, coverage_gap, estimator_view, reference_path_summary,
-    risk_rows, shift_risk,
+    contribution_reconciliation, coverage_gap, estimator_view, evaluate, reference_path_summary,
+    risk_rows, same_bench_fraction, shift_risk,
 )
-from ..specimens import anchor_card, bench_summary, intake_summary, key, reference_page, selected_panels, validate_labels
+from ..specimens import anchor_card, bench_summary, intake_summary, key, rational, reference_page, selected_panels, validate_labels
 
 
 STATE_VIEWS = {'health', 'inventory', 'snapshot-diff', 'checkpoint'}
@@ -125,4 +125,7 @@ def view_run(tray, run, table, command, args):
         return issue_provenance(args['raw'])
     if command == 'witness-diff':
         return compare_witnesses(args['raw'], args['other'])
-    return available_witnesses(tray, run, run['preview'])
+    if command == 'available':
+        risk = evaluate(tray, table)
+        return available_witnesses(tray, run, risk, rational(same_bench_fraction(table, tray.benches)))
+    raise ValueError('unknown operation')

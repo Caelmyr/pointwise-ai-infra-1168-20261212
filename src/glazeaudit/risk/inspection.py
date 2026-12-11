@@ -2,7 +2,44 @@
 from fractions import Fraction
 
 from ..specimens import rational
-from .variance import estimate, evaluate, margin_from_limit
+from .variance import design_outcomes, estimate, evaluate, margin_from_limit
+
+
+# Default `begin` policy: the crate station prefers the lowest reference
+# design risk. Tables are ranked by exact design variance, then by name in
+# lexicographic order on an exact tie. The same-bench double chance is reported
+# alongside, but risk is the primary key.
+BEGIN_POLICY = 'reference-variance'
+
+
+def same_bench_fraction(table, benches):
+    """Probability that one draw locks both tail panels on a single bench."""
+    local = sum(weight for (left, right), weight in table.rows
+                if benches[left] == benches[right])
+    return Fraction(local, table.total)
+
+
+def table_candidates(tray, tables):
+    """Rank every installed table for the default begin selection."""
+    rows = []
+    for table in sorted(tables, key=lambda option: option.name):
+        assessment = evaluate(tray, table)
+        rows.append(dict(table=table.name, variance=Fraction(assessment['variance']),
+                         qualified=assessment['qualified'],
+                         same_bench_fraction=rational(same_bench_fraction(table, tray.benches))))
+    return rows
+
+
+def choose_risk_table(tray, tables):
+    """Pick the begin table: minimum reference variance, name tie-break."""
+    if not tables:
+        raise ValueError('install a table first')
+    candidates = table_candidates(tray, tables)
+    selected = min(candidates, key=lambda row: (row['variance'], row['table']))
+    return dict(policy=BEGIN_POLICY, table=selected['table'],
+                variance=rational(selected['variance']), qualified=selected['qualified'],
+                same_bench_fraction=selected['same_bench_fraction'], candidates=[
+                    dict(row, variance=rational(row['variance'])) for row in candidates])
 
 
 def risk_rows(tray, tables):
