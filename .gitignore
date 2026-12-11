@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+/tray.json
+/tray.json.lock
+.venv/

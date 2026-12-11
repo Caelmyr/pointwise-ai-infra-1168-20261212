@@ -1,0 +1,4 @@
+{
+  "name":"daily", "anchor":"preflight", "limit":0,
+  "panels":[{"id":"preflight","bench":"door","reference":3},{"id":"a","bench":"blue","reference":2},{"id":"b","bench":"blue","reference":0}]
+}
